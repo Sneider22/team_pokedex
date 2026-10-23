@@ -16,7 +16,7 @@ let isShinyMode = false;
 
 // Attacker vs Defender type chart (multipliers) for Generation 6+
 const typeChart = {
-    normal: { poison: 0.5, rock: 0.5, ghost: 0, steel: 0.5 },
+    normal: { rock: 0.5, ghost: 0, steel: 0.5 },
     fire: { fire: 0.5, water: 0.5, grass: 2, ice: 2, bug: 2, rock: 0.5, dragon: 0.5, steel: 2 },
     water: { fire: 2, water: 0.5, grass: 0.5, ground: 2, rock: 2, dragon: 0.5 },
     electric: { water: 2, electric: 0.5, grass: 0.5, ground: 0, flying: 2, dragon: 0.5 },
@@ -35,6 +35,22 @@ const typeChart = {
     steel: { fire: 0.5, water: 0.5, electric: 0.5, ice: 2, rock: 2, steel: 0.5, fairy: 2 },
     fairy: { fire: 0.5, fighting: 2, poison: 0.5, dragon: 2, dark: 2, steel: 0.5 }
 };
+
+// Nombres de los tipos en español
+const TYPE_NAMES = {
+    normal: 'Normal', fire: 'Fuego', water: 'Agua', electric: 'Eléctrico',
+    grass: 'Planta', ice: 'Hielo', fighting: 'Lucha', poison: 'Veneno',
+    ground: 'Tierra', flying: 'Volador', psychic: 'Psíquico', bug: 'Bicho',
+    rock: 'Roca', ghost: 'Fantasma', dragon: 'Dragón', dark: 'Siniestro',
+    steel: 'Acero', fairy: 'Hada'
+};
+
+const typeIconUrl = (type) => `https://raw.githubusercontent.com/duiker101/pokemon-type-svg-icons/master/icons/${type}.svg`;
+
+// Medalla de tipo con su logo y su nombre en español
+function typeBadge(type) {
+    return `<span class="type-badge" style="background-color: ${typeColors[type] || '#68A090'}; color: white;"><img src="${typeIconUrl(type)}" alt="">${TYPE_NAMES[type] || type}</span>`;
+}
 
 const allTypes = ['normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'];
 
@@ -74,112 +90,11 @@ function showModalError(message) {
 
 // Initialize the app
 document.addEventListener('DOMContentLoaded', function() {
-    initializeTabs();
-    loadPokemonTypes();
-    setupCustomDropdowns();
+    renderTypeChips();
     loadPokemonNames();
     setupEventListeners();
 });
 
-// Tab functionality
-function initializeTabs() {
-    const tabButtons = document.querySelectorAll('.tab-button');
-    const searchTabs = document.querySelectorAll('.search-tab');
-    
-    tabButtons.forEach(button => {
-        button.addEventListener('click', function() {
-            const targetTab = this.getAttribute('data-tab');
-            
-            // Remove active class from all tabs and buttons
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-            searchTabs.forEach(tab => tab.classList.remove('active'));
-            
-            // Add active class to clicked button and corresponding tab
-            this.classList.add('active');
-            document.getElementById(`${targetTab}-search`).classList.add('active');
-            
-            // Clear previous results
-            clearResults();
-        });
-    });
-}
-
-// Dynamic style changes and element icon updates for type selectors
-function updateTypeSelectUI(selectEl, badgeId, iconId) {
-    const val = selectEl.value;
-    const badge = document.getElementById(badgeId);
-    const icon = document.getElementById(iconId);
-    if (!badge || !icon) return;
-    
-    if (val && typeColors[val]) {
-        badge.style.backgroundColor = typeColors[val];
-        badge.classList.remove('empty');
-        icon.src = `https://raw.githubusercontent.com/duiker101/pokemon-type-svg-icons/master/icons/${val}.svg`;
-    } else {
-        badge.style.backgroundColor = '';
-        badge.classList.add('empty');
-        // Simple generic grey circle SVG placeholder
-        icon.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>";
-    }
-}
-
-// Load Pokémon types into dropdowns with Spanish translation and element icons
-async function loadPokemonTypes() {
-    try {
-        const response = await fetch('https://pokeapi.co/api/v2/type/');
-        const data = await response.json();
-        const typeSelect = document.getElementById('pokemonType');
-        const typeSelect2 = document.getElementById('pokemonType2');
-        
-        if (!typeSelect || !typeSelect2) return;
-        
-        // Reset selections
-        typeSelect.innerHTML = '<option value="">Tipo principal...</option>';
-        typeSelect2.innerHTML = '<option value="">Tipo secundario (opcional)...</option>';
-        
-        const typeDetails = {
-            normal: { name: 'Normal', icon: '⚪' },
-            fighting: { name: 'Lucha', icon: '🥊' },
-            flying: { name: 'Volador', icon: '🦅' },
-            poison: { name: 'Veneno', icon: '☠️' },
-            ground: { name: 'Tierra', icon: '🏜️' },
-            rock: { name: 'Roca', icon: '🪨' },
-            bug: { name: 'Bicho', icon: '🐛' },
-            ghost: { name: 'Fantasma', icon: '👻' },
-            steel: { name: 'Acero', icon: '⚙️' },
-            fire: { name: 'Fuego', icon: '🔥' },
-            water: { name: 'Agua', icon: '💧' },
-            grass: { name: 'Planta', icon: '🍃' },
-            electric: { name: 'Eléctrico', icon: '⚡' },
-            psychic: { name: 'Psíquico', icon: '🔮' },
-            ice: { name: 'Hielo', icon: '❄️' },
-            dragon: { name: 'Dragón', icon: '🐲' },
-            dark: { name: 'Siniestro', icon: '🌑' },
-            fairy: { name: 'Hada', icon: '🧚' }
-        };
-        
-        data.results.forEach(type => {
-            const info = typeDetails[type.name];
-            if (!info) return; // Skip unknown / shadow types
-            
-            // First dropdown
-            const option = document.createElement('option');
-            option.value = type.name;
-            option.textContent = `${info.name} ${info.icon}`;
-            typeSelect.appendChild(option);
-            
-            // Second dropdown
-            const option2 = document.createElement('option');
-            option2.value = type.name;
-            option2.textContent = `${info.name} ${info.icon}`;
-            typeSelect2.appendChild(option2);
-        });
-    } catch (error) {
-        console.error('Error loading types:', error);
-    }
-}
-
-// Load Pokemon names for autocomplete
 async function loadPokemonNames() {
     try {
         const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=1010');
@@ -194,24 +109,25 @@ async function loadPokemonNames() {
 }
 
 function setupEventListeners() {
-    document.getElementById('fetchByIdButton').addEventListener('click', () => searchPokemonById());
-    document.getElementById('fetchByNameButton').addEventListener('click', () => searchPokemonByName());
+    document.getElementById('searchButton').addEventListener('click', () => searchPokemon());
     document.getElementById('fetchByTypeButton').addEventListener('click', () => searchPokemonByType());
-    
+    document.getElementById('clearTypesButton').addEventListener('click', () => {
+        selectedTypes = [];
+        updateTypeChips();
+        document.getElementById('pokemonInfo').innerHTML = '';
+        document.getElementById('pokemonList').innerHTML = '';
+    });
+
     const randomPokeball = document.getElementById('randomPokeball');
-    if (randomPokeball) {
-        randomPokeball.addEventListener('click', () => searchRandomPokemon());
-    }
-    
-    // Enter key support
-    document.getElementById('pokemonId').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') searchPokemonById();
+    randomPokeball.addEventListener('click', () => searchRandomPokemon());
+    randomPokeball.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            searchRandomPokemon();
+        }
     });
-    document.getElementById('pokemonName').addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') searchPokemonByName();
-    });
-    
-    // Autocomplete functionality
+
+    // Autocompletado (Enter también busca)
     setupAutocomplete();
 
     // Modal close listeners
@@ -222,41 +138,34 @@ function setupEventListeners() {
     });
 }
 
-// Search by ID
-async function searchPokemonById() {
-    const pokemonId = document.getElementById('pokemonId').value;
-    
-    if (!pokemonId || pokemonId < 1 || pokemonId > 1010) {
-        alert('Por favor, ingresa un ID válido (1-1010).');
-        return;
-    }
-    
-    openModalLoading();
-    
-    try {
-        const pokemon = await fetchPokemonData(pokemonId);
-        await displayPokemon(pokemon);
-    } catch (error) {
-        showModalError('Error al obtener los datos. Verifica el ID e intenta de nuevo.');
-    }
+// Muestra un aviso debajo del buscador (en lugar de alert)
+function setSearchHint(message) {
+    document.getElementById('searchHint').textContent = message;
 }
 
-// Search by name
-async function searchPokemonByName() {
-    const pokemonName = document.getElementById('pokemonName').value.toLowerCase().trim();
-    
-    if (!pokemonName) {
-        alert('Por favor, ingresa el nombre de un Pokémon.');
+// Un solo buscador: si escribe un número busca por ID, si no por nombre
+async function searchPokemon() {
+    const input = document.getElementById('pokemonName');
+    const query = input.value.toLowerCase().trim();
+
+    if (!query) {
+        setSearchHint('Escribe el nombre o el número de un Pokémon.');
+        input.focus();
         return;
     }
-    
+    if (/^\d+$/.test(query) && (query < 1 || query > 1010)) {
+        setSearchHint('El número debe estar entre 1 y 1010.');
+        input.focus();
+        return;
+    }
+    setSearchHint('');
+
     openModalLoading();
-    
     try {
-        const pokemon = await fetchPokemonData(pokemonName);
+        const pokemon = await fetchPokemonData(/^\d+$/.test(query) ? Number(query) : query);
         await displayPokemon(pokemon);
     } catch (error) {
-        showModalError('Pokémon no encontrado. Verifica el nombre e intenta de nuevo.');
+        showModalError('No encontramos ese Pokémon. Revisa el nombre o el número e intenta de nuevo.');
     }
 }
 
@@ -269,9 +178,9 @@ async function searchRandomPokemon() {
         await new Promise(resolve => setTimeout(resolve, 750));
         pokeball.classList.remove('spinning');
     }
-    
+
     openModalLoading();
-    
+
     try {
         const randomId = Math.floor(Math.random() * 1010) + 1;
         const pokemon = await fetchPokemonData(randomId);
@@ -281,174 +190,45 @@ async function searchRandomPokemon() {
     }
 }
 
-// Search by type
-// Selected type values for custom dropdown selectors
-let selectedType1 = '';
-let selectedType2 = '';
+// ── Fichas de tipo: se eligen uno o dos ──
+let selectedTypes = [];
 
-// Toggle dynamic custom type selects
-function setupCustomDropdowns() {
-    const trigger1 = document.getElementById('typeTrigger1');
-    const container1 = document.getElementById('typeSelectContainer1');
-    const trigger2 = document.getElementById('typeTrigger2');
-    const container2 = document.getElementById('typeSelectContainer2');
-    
-    if (!trigger1 || !trigger2) return;
-    
-    trigger1.addEventListener('click', function(e) {
-        e.stopPropagation();
-        container2.classList.remove('active');
-        container1.classList.toggle('active');
-    });
-    
-    trigger2.addEventListener('click', function(e) {
-        e.stopPropagation();
-        container1.classList.remove('active');
-        container2.classList.toggle('active');
-    });
-    
-    // Close dropdowns on outside click
-    document.addEventListener('click', function() {
-        if (container1) container1.classList.remove('active');
-        if (container2) container2.classList.remove('active');
+function renderTypeChips() {
+    const container = document.getElementById('typeChips');
+    container.innerHTML = allTypes.map(type => `
+        <button type="button" class="type-chip" data-type="${type}" style="--type-color: ${typeColors[type]}" aria-pressed="false">
+            <span class="type-chip-icon"><img src="${typeIconUrl(type)}" alt=""></span>
+            <span>${TYPE_NAMES[type]}</span>
+        </button>
+    `).join('');
+
+    container.querySelectorAll('.type-chip').forEach(chip => {
+        chip.addEventListener('click', () => toggleType(chip.dataset.type));
     });
 }
 
-// Load Pokémon types into dynamic custom dropdown options panels
-function loadPokemonTypes() {
-    const panel1 = document.getElementById('optionsPanel1');
-    const panel2 = document.getElementById('optionsPanel2');
-    if (!panel1 || !panel2) return;
-    
-    panel1.innerHTML = '';
-    panel2.innerHTML = '';
-    
-    const typesList = [
-        { id: 'normal', name: 'Normal' },
-        { id: 'fire', name: 'Fuego' },
-        { id: 'water', name: 'Agua' },
-        { id: 'electric', name: 'Eléctrico' },
-        { id: 'grass', name: 'Planta' },
-        { id: 'ice', name: 'Hielo' },
-        { id: 'fighting', name: 'Lucha' },
-        { id: 'poison', name: 'Veneno' },
-        { id: 'ground', name: 'Tierra' },
-        { id: 'flying', name: 'Volador' },
-        { id: 'psychic', name: 'Psíquico' },
-        { id: 'bug', name: 'Bicho' },
-        { id: 'rock', name: 'Roca' },
-        { id: 'ghost', name: 'Fantasma' },
-        { id: 'dragon', name: 'Dragón' },
-        { id: 'dark', name: 'Siniestro' },
-        { id: 'steel', name: 'Acero' },
-        { id: 'fairy', name: 'Hada' }
-    ];
-    
-    // Add default reset option for select 1
-    const reset1 = document.createElement('div');
-    reset1.className = 'custom-option-item selected';
-    reset1.setAttribute('data-value', '');
-    reset1.innerHTML = `
-        <span class="type-icon-badge empty" style="width: 28px; height: 28px;">
-            <img class="dropdown-type-icon" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>" style="width: 14px; height: 14px;">
-        </span>
-        <span>Tipo principal...</span>
-    `;
-    reset1.addEventListener('click', () => selectCustomOption(1, '', 'Tipo principal...', '#e2e8f0', reset1));
-    panel1.appendChild(reset1);
-    
-    // Add default reset option for select 2
-    const reset2 = document.createElement('div');
-    reset2.className = 'custom-option-item selected';
-    reset2.setAttribute('data-value', '');
-    reset2.innerHTML = `
-        <span class="type-icon-badge empty" style="width: 28px; height: 28px;">
-            <img class="dropdown-type-icon" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>" style="width: 14px; height: 14px;">
-        </span>
-        <span>Ninguno</span>
-    `;
-    reset2.addEventListener('click', () => selectCustomOption(2, '', 'Ninguno', '#e2e8f0', reset2));
-    panel2.appendChild(reset2);
-    
-    // Populating list items
-    typesList.forEach(type => {
-        const color = typeColors[type.id] || '#68A090';
-        
-        // Option item for Selector 1
-        const opt1 = document.createElement('div');
-        opt1.className = 'custom-option-item';
-        opt1.setAttribute('data-value', type.id);
-        opt1.innerHTML = `
-            <span class="type-icon-badge" style="background-color: ${color}; width: 28px; height: 28px;">
-                <img class="dropdown-type-icon" src="https://raw.githubusercontent.com/duiker101/pokemon-type-svg-icons/master/icons/${type.id}.svg" style="width: 14px; height: 14px;">
-            </span>
-            <span>${type.name}</span>
-        `;
-        opt1.addEventListener('click', () => selectCustomOption(1, type.id, type.name, color, opt1));
-        panel1.appendChild(opt1);
-        
-        // Option item for Selector 2
-        const opt2 = document.createElement('div');
-        opt2.className = 'custom-option-item';
-        opt2.setAttribute('data-value', type.id);
-        opt2.innerHTML = `
-            <span class="type-icon-badge" style="background-color: ${color}; width: 28px; height: 28px;">
-                <img class="dropdown-type-icon" src="https://raw.githubusercontent.com/duiker101/pokemon-type-svg-icons/master/icons/${type.id}.svg" style="width: 14px; height: 14px;">
-            </span>
-            <span>${type.name}</span>
-        `;
-        opt2.addEventListener('click', () => selectCustomOption(2, type.id, type.name, color, opt2));
-        panel2.appendChild(opt2);
-    });
-}
-
-function selectCustomOption(dropdownId, value, label, color, element) {
-    const textEl = document.getElementById(`textTrigger${dropdownId}`);
-    const badgeEl = document.getElementById(`badgeTrigger${dropdownId}`);
-    const iconEl = document.getElementById(`iconTrigger${dropdownId}`);
-    const panelEl = document.getElementById(`optionsPanel${dropdownId}`);
-    
-    if (dropdownId === 1) {
-        selectedType1 = value;
+function toggleType(type) {
+    if (selectedTypes.includes(type)) {
+        selectedTypes = selectedTypes.filter(t => t !== type);
+    } else if (selectedTypes.length < 2) {
+        selectedTypes.push(type);
     } else {
-        selectedType2 = value;
+        // Ya hay dos: el nuevo reemplaza al segundo
+        selectedTypes[1] = type;
     }
-    
-    // Update Trigger Field UI
-    if (textEl) {
-        textEl.textContent = label;
-        textEl.style.color = value ? '#1e293b' : '#475569';
-    }
-    
-    if (badgeEl) {
-        badgeEl.style.backgroundColor = value ? color : '';
-        if (value) {
-            badgeEl.classList.remove('empty');
-        } else {
-            badgeEl.classList.add('empty');
-        }
-    }
-    
-    if (iconEl) {
-        if (value) {
-            iconEl.src = `https://raw.githubusercontent.com/duiker101/pokemon-type-svg-icons/master/icons/${value}.svg`;
-        } else {
-            iconEl.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>";
-        }
-    }
-    
-    // Toggle Highlight classes
-    if (panelEl) {
-        panelEl.querySelectorAll('.custom-option-item').forEach(item => {
-            item.classList.remove('selected');
-        });
-        if (element) {
-            element.classList.add('selected');
-        } else {
-            const resetItem = panelEl.querySelector('.custom-option-item[data-value=""]');
-            if (resetItem) resetItem.classList.add('selected');
-        }
-    }
+    updateTypeChips();
+}
+
+function updateTypeChips() {
+    document.querySelectorAll('.type-chip').forEach(chip => {
+        const selected = selectedTypes.includes(chip.dataset.type);
+        chip.classList.toggle('selected', selected);
+        chip.setAttribute('aria-pressed', String(selected));
+    });
+    document.getElementById('typeSelection').textContent = selectedTypes.length
+        ? selectedTypes.map(t => TYPE_NAMES[t]).join(' + ')
+        : 'Elige uno o dos tipos';
+    document.getElementById('fetchByTypeButton').disabled = selectedTypes.length === 0;
 }
 
 // Search by type
@@ -456,10 +236,8 @@ async function searchPokemonByType() {
     const pokemonListDiv = document.getElementById('pokemonList');
     const pokemonInfoDiv = document.getElementById('pokemonInfo');
     
-    if (!selectedType1) {
-        alert('Por favor, selecciona al menos un tipo.');
-        return;
-    }
+    const [selectedType1, selectedType2] = selectedTypes;
+    if (!selectedType1) return;
     
     showLoading();
     pokemonInfoDiv.innerHTML = '';
@@ -467,14 +245,6 @@ async function searchPokemonByType() {
     try {
         let pokemonList = [];
         let titleText = '';
-        
-        const typeNamesMap = {
-            normal: 'Normal', fire: 'Fuego', water: 'Agua', electric: 'Eléctrico',
-            grass: 'Planta', ice: 'Hielo', fighting: 'Lucha', poison: 'Veneno',
-            ground: 'Tierra', flying: 'Volador', psychic: 'Psíquico', bug: 'Bicho',
-            rock: 'Roca', ghost: 'Fantasma', dragon: 'Dragón', dark: 'Siniestro',
-            steel: 'Acero', fairy: 'Hada'
-        };
         
         if (selectedType2) {
             // Dual type search
@@ -497,14 +267,14 @@ async function searchPokemonByType() {
             );
             
             pokemonList = dualTypePokemon;
-            titleText = `Pokémon de tipo ${typeNamesMap[selectedType1]} y ${typeNamesMap[selectedType2]}`;
+            titleText = `Pokémon de tipo ${TYPE_NAMES[selectedType1]} y ${TYPE_NAMES[selectedType2]}`;
         } else {
             // Single type search
             const response = await fetch(`https://pokeapi.co/api/v2/type/${selectedType1}`);
             const typeData = await response.json();
             
             pokemonList = typeData.pokemon;
-            titleText = `Pokémon de tipo ${typeNamesMap[selectedType1]}`;
+            titleText = `Pokémon de tipo ${TYPE_NAMES[selectedType1]}`;
         }
         
         pokemonListDiv.innerHTML = `<h3>${titleText} (${pokemonList.length} encontrados)</h3>`;
@@ -527,6 +297,7 @@ async function searchPokemonByType() {
         
         const validCards = pokemonCards.filter(card => card !== null);
         pokemonListDiv.innerHTML += validCards.join('');
+        pokemonListDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
         
         // Add click listeners to cards
         document.querySelectorAll('.pokemon-card').forEach(card => {
@@ -656,7 +427,7 @@ async function displayPokemon(pokemon) {
     const secondaryType = types[1] || null;
     
     const typesBadges = types.map(type => 
-        `<span class="type-badge" style="background-color: ${typeColors[type] || '#68A090'}; color: white;">${type}</span>`
+        typeBadge(type)
     ).join(' ');
     
     // Calculate stats and Base Stat Total (BST)
@@ -667,7 +438,6 @@ async function displayPokemon(pokemon) {
     
     // Calculate type effectiveness
     const effectiveness = getDefensiveEffectiveness(primaryType, secondaryType);
-    const offensiveStrengths = getOffensiveStrengths(primaryType, secondaryType);
     
     // Apply dynamic type color gradient to header
     const headerClass = `modal-pokemon-header modal-type-${primaryType}`;
@@ -811,7 +581,7 @@ async function displayPokemon(pokemon) {
                         <div class="mult-row">
                             <span class="mult-badge-label mult-4x">4x</span>
                             <div class="mult-types-list">
-                                ${effectiveness['4'].map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('')}
+                                ${effectiveness['4'].map(t => typeBadge(t)).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -819,7 +589,7 @@ async function displayPokemon(pokemon) {
                         <div class="mult-row">
                             <span class="mult-badge-label mult-2x">2x</span>
                             <div class="mult-types-list">
-                                ${effectiveness['2'].map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('')}
+                                ${effectiveness['2'].map(t => typeBadge(t)).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -827,7 +597,7 @@ async function displayPokemon(pokemon) {
                         <div class="mult-row">
                             <span class="mult-badge-label mult-0-5x">0.5x</span>
                             <div class="mult-types-list">
-                                ${effectiveness['0.5'].map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('')}
+                                ${effectiveness['0.5'].map(t => typeBadge(t)).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -835,7 +605,7 @@ async function displayPokemon(pokemon) {
                         <div class="mult-row">
                             <span class="mult-badge-label mult-0-25x">0.25x</span>
                             <div class="mult-types-list">
-                                ${effectiveness['0.25'].map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('')}
+                                ${effectiveness['0.25'].map(t => typeBadge(t)).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -843,7 +613,7 @@ async function displayPokemon(pokemon) {
                         <div class="mult-row">
                             <span class="mult-badge-label mult-0x">0x</span>
                             <div class="mult-types-list">
-                                ${effectiveness['0'].map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('')}
+                                ${effectiveness['0'].map(t => typeBadge(t)).join('')}
                             </div>
                         </div>
                     ` : ''}
@@ -853,14 +623,19 @@ async function displayPokemon(pokemon) {
                 </div>
                 
                 <h3 class="effectiveness-section-title">Cobertura Ofensiva Súper Efectiva (STAB)</h3>
-                <div class="offensive-info">
-                    Los ataques con bonus por tipo del mismo Pokémon (**${types.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(' o ')}**) causarán **2x de daño** contra oponentes de tipo:
-                    <div class="mult-types-list" style="margin-top: 10px;">
-                        ${offensiveStrengths.length > 0 
-                            ? offensiveStrengths.map(t => `<span class="type-badge" style="background-color: ${typeColors[t]}; color: white;">${t}</span>`).join('') 
-                            : '<span style="color: #64748b; font-style: italic;">Ninguno</span>'
-                        }
-                    </div>
+                <p class="offensive-intro">Los ataques del mismo tipo que el Pokémon reciben un 50% extra de daño (STAB). Estos son los tipos a los que esos ataques hacen <strong>2x</strong>:</p>
+                <div class="effectiveness-group-grid">
+                    ${types.map(t => {
+                        const targets = getOffensiveStrengths(t);
+                        return `
+                            <div class="mult-row stab-row">
+                                <span class="stab-source">${typeBadge(t)}</span>
+                                <div class="mult-types-list">
+                                    ${targets.length ? targets.map(typeBadge).join('') : '<span class="no-targets">No hace daño súper eficaz a ningún tipo</span>'}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
             </div>
         </div>
@@ -914,7 +689,7 @@ async function displayPokemon(pokemon) {
 function createPokemonCard(pokemon) {
     const types = pokemon.types.map(type => type.type.name);
     const typesBadges = types.map(type => 
-        `<span class="type-badge" style="background-color: ${typeColors[type] || '#68A090'}; color: white;">${type}</span>`
+        typeBadge(type)
     ).join(' ');
     
     return `
@@ -929,7 +704,7 @@ function createPokemonCard(pokemon) {
 
 // Show loading state
 function showLoading() {
-    document.getElementById('pokemonInfo').innerHTML = '<p>🔄 Cargando...</p>';
+    document.getElementById('pokemonInfo').innerHTML = '<div class="list-loading"><div class="spinner"></div><p>Buscando Pokémon...</p></div>';
     document.getElementById('pokemonList').innerHTML = '';
 }
 
@@ -942,13 +717,15 @@ function setupAutocomplete() {
     input.addEventListener('input', function() {
         const query = this.value.toLowerCase().trim();
         
-        if (query.length < 2) {
+        setSearchHint('');
+        if (query.length < (/^\d+$/.test(query) ? 1 : 2)) {
             hideDropdown();
             return;
         }
         
-        const matches = pokemonNamesList.filter(pokemon => 
-            pokemon.name.toLowerCase().startsWith(query)
+        const matches = (/^\d+$/.test(query)
+            ? pokemonNamesList.filter(pokemon => String(pokemon.id).startsWith(query))
+            : pokemonNamesList.filter(pokemon => pokemon.name.startsWith(query.replace(/\s+/g, '-')))
         ).slice(0, 8); // Limit to 8 suggestions
         
         if (matches.length > 0) {
@@ -972,9 +749,12 @@ function setupAutocomplete() {
             currentSelection = Math.max(currentSelection - 1, -1);
             updateSelection(items);
         } else if (e.key === 'Enter') {
+            e.preventDefault();
             if (currentSelection >= 0 && items[currentSelection]) {
-                e.preventDefault();
                 selectPokemon(items[currentSelection]);
+            } else {
+                hideDropdown();
+                searchPokemon();
             }
         } else if (e.key === 'Escape') {
             hideDropdown();
@@ -1023,16 +803,6 @@ function setupAutocomplete() {
         input.value = pokemonName;
         hideDropdown();
         // Automatically search when selected
-        searchPokemonByName();
+        searchPokemon();
     }
-}
-
-// Clear results
-function clearResults() {
-    document.getElementById('pokemonInfo').innerHTML = '';
-    document.getElementById('pokemonList').innerHTML = '';
-    
-    // Reset custom dropdown values
-    selectCustomOption(1, '', 'Tipo principal...', '#e2e8f0', null);
-    selectCustomOption(2, '', 'Ninguno', '#e2e8f0', null);
 }

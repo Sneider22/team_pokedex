@@ -4,80 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pokédex</title>
+    <meta name="description" content="Pokédex con búsqueda por nombre o número, filtro por tipos, Pokémon al azar, versión shiny, estadísticas y efectividades de tipo.">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="container">
-        <h1>Pokédex</h1>
-        
-        <div class="search-section">
-            <div class="search-tabs">
-                <button class="tab-button active" data-tab="id">Por ID</button>
-                <button class="tab-button" data-tab="name">Por Nombre</button>
-                <button class="tab-button" data-tab="type">Por Tipo</button>
-                <button class="tab-button" data-tab="random">Al Azar</button>
+        <header class="home-header">
+            <span class="mini-pokeball" aria-hidden="true"></span>
+            <h1>Pokédex</h1>
+        </header>
+
+        <div class="home-search">
+            <div class="autocomplete-container">
+                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="text" id="pokemonName" placeholder="Busca por nombre o número (1–1010)" autocomplete="off" aria-label="Buscar Pokémon por nombre o número">
+                <div id="autocomplete-dropdown" class="autocomplete-dropdown"></div>
             </div>
-            
-            <div class="search-content">
-                <div id="id-search" class="search-tab active">
-                    <input type="number" id="pokemonId" placeholder="Ingresa ID del Pokémon (1-1010)" min="1" max="1010">
-                    <button id="fetchByIdButton" class="search-btn">Buscar</button>
-                </div>
-                
-                <div id="name-search" class="search-tab">
-                    <div class="autocomplete-container">
-                        <input type="text" id="pokemonName" placeholder="Ingresa el nombre del Pokémon" autocomplete="off">
-                        <div id="autocomplete-dropdown" class="autocomplete-dropdown"></div>
-                    </div>
-                    <button id="fetchByNameButton" class="search-btn">Buscar</button>
-                </div>
-                
-                <div id="type-search" class="search-tab">
-                    <div class="dual-type-container">
-                        <!-- Custom Select 1 -->
-                        <div class="custom-select-container" id="typeSelectContainer1">
-                            <button class="custom-select-trigger" id="typeTrigger1">
-                                <span class="trigger-content">
-                                    <span class="type-icon-badge empty" id="badgeTrigger1">
-                                        <img id="iconTrigger1" class="dropdown-type-icon" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>">
-                                    </span>
-                                    <span id="textTrigger1" class="trigger-text">Tipo principal...</span>
-                                </span>
-                                <span class="custom-chevron"></span>
-                            </button>
-                            <div class="custom-options-panel" id="optionsPanel1"></div>
-                        </div>
-                        
-                        <!-- Custom Select 2 -->
-                        <div class="custom-select-container" id="typeSelectContainer2">
-                            <button class="custom-select-trigger" id="typeTrigger2">
-                                <span class="trigger-content">
-                                    <span class="type-icon-badge empty" id="badgeTrigger2">
-                                        <img id="iconTrigger2" class="dropdown-type-icon" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'></circle></svg>">
-                                    </span>
-                                    <span id="textTrigger2" class="trigger-text">Ninguno</span>
-                                </span>
-                                <span class="custom-chevron"></span>
-                            </button>
-                            <div class="custom-options-panel" id="optionsPanel2"></div>
-                        </div>
-                    </div>
-                    <button id="fetchByTypeButton" class="search-btn" style="margin-top: 15px;">Ver Pokémon</button>
-                </div>
-                
-                <div id="random-search" class="search-tab">
-                    <div class="pokeball-container">
-                        <div class="pokeball" id="randomPokeball">
-                            <div class="pokeball-top"></div>
-                            <div class="pokeball-band"></div>
-                            <div class="pokeball-button"></div>
-                        </div>
-                        <p class="pokeball-hint">Haz clic en la Pokéball para capturar un Pokémon al azar</p>
-                    </div>
-                </div>
-            </div>
+            <button id="searchButton" class="search-btn">Buscar</button>
         </div>
-        
+        <p id="searchHint" class="search-hint" role="status"></p>
+
+        <div class="home-grid">
+            <section class="home-panel">
+                <div class="panel-head">
+                    <h2>Explorar por tipo</h2>
+                    <span id="typeSelection" class="panel-note">Elige uno o dos tipos</span>
+                </div>
+                <div id="typeChips" class="type-chips"></div>
+                <div class="type-actions">
+                    <button id="clearTypesButton" class="link-button" type="button">Limpiar</button>
+                    <button id="fetchByTypeButton" class="search-btn" type="button" disabled>Ver Pokémon</button>
+                </div>
+            </section>
+
+            <section class="home-panel random-panel">
+                <div class="panel-head">
+                    <h2>¿Quién es ese Pokémon?</h2>
+                </div>
+                <div class="pokeball" id="randomPokeball" role="button" tabindex="0" aria-label="Lanzar la Pokéball para un Pokémon al azar">
+                    <div class="pokeball-top"></div>
+                    <div class="pokeball-band"></div>
+                    <div class="pokeball-button"></div>
+                </div>
+                <p class="pokeball-hint">Lanza la Pokéball para atrapar uno al azar</p>
+            </section>
+        </div>
+
         <div id="pokemonInfo" class="pokemon-info"></div>
         <div id="pokemonList" class="pokemon-list"></div>
     </div>
