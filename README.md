@@ -1,6 +1,17 @@
+<div align="center">
+
 # Pokédex Web (Edición Competitiva)
 
 Una Pokédex web rápida y responsive para explorar el mundo Pokémon, con herramientas pensadas para el juego competitivo: estadísticas a nivel 100, efectividades de tipo y cobertura STAB.
+
+[![Ver sitio](https://img.shields.io/badge/Ver_sitio-team--pokedex-E3350D?style=for-the-badge&logo=vercel&logoColor=white)](https://team-pokedex.vercel.app)
+
+![HTML5](https://img.shields.io/badge/HTML5-0D233A?style=for-the-badge&logo=html5&logoColor=E34F26)
+![CSS3](https://img.shields.io/badge/CSS3-0D233A?style=for-the-badge&logo=css3&logoColor=1572B6)
+![JavaScript](https://img.shields.io/badge/JavaScript-0D233A?style=for-the-badge&logo=javascript&logoColor=F7DF1E)
+![PokeAPI](https://img.shields.io/badge/PokeAPI-0D233A?style=for-the-badge&logo=pokemon&logoColor=FFCB05)
+
+</div>
 
 ---
 
@@ -78,3 +89,11 @@ npx serve -p 8000
 ```
 
 y entra a [http://localhost:8000](http://localhost:8000).
+
+---
+
+## Autor
+
+Desarrollado por **Sneider Araque**.
+
+[![GitHub](https://img.shields.io/badge/GitHub-Sneider22-0D233A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sneider22)
